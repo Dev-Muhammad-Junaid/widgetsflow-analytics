@@ -30,6 +30,10 @@ export default withAgentToken(async function handler(req, res) {
       ...(site.kind === 'cal_link' ? { '/api/agent/bookings': 'Cal.com bookings: short-link clicks, bookings, cancellations, click-to-booking rate, bookings by channel, recent bookings. Params: days (default 28), limit.' } : {}),
       '/api/agent/growth': 'SEO, AEO and GEO growth: what changed this week, Google ranking updates and their impact, branded vs non-branded clicks, keywords by ranking band, decaying pages, cannibalization, index coverage, technical and AI-crawler checks, AI answer mentions and citations, AI referrals, backlinks, authority and listings.',
       '/api/agent/ga4': `Google Analytics 4: totals vs previous period, channels, sources, AI-assistant sessions, top and landing pages, daily series. Params: days (default 28), limit.`,
+      '/api/agent/reports': 'Research and audit reports for this product, newest first, with findings counts and new/gone since the previous report. Params: limit, source. POST (write token) saves a report: { title, markdown, date?, source?, findings?, cost_usd?, external_ref?, full? }.',
+      '/api/agent/reports/<id>': 'One report: its Markdown, its findings with current status, and week-over-week. PATCH (write token) updates a report the bot wrote.',
+      '/api/agent/findings': 'The fix list across all reports: open findings, most severe first. Params: status (open|fixed|ignored|all), severity, source, limit.',
+      '/api/agent/findings/<id>': 'One finding and the reports that listed it. PATCH (write token) { status: open|fixed|ignored, note } to mark it.',
     },
     filters: {
       dates: 'from=YYYY-MM-DD&to=YYYY-MM-DD (or days=N); the previous period is the same length right before',
@@ -37,6 +41,7 @@ export default withAgentToken(async function handler(req, res) {
       note: 'Session filters apply to tracker data only; Search Console, Bing and GA4 come from those platforms.',
     },
     limits: (await listProviderStates()).map(({ provider, calls, daily_cap, cooldown_until }) => ({ provider, calls_today: calls, daily_cap, cooldown_until })),
-    read_only: true,
+    read_only: !req.agent.scopes?.includes('write'),
+    scopes: req.agent.scopes || ['read'],
   });
 });
