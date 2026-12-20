@@ -330,9 +330,9 @@ On the dashboard the sources panel has **Channel** and **AI assistants** tabs; c
 
 Limits: Google's AI Overviews and AI Mode send ordinary `google.com` referrers, and many app-based assistants send none, so those visits show as Organic search or Direct.
 
-## Agent API (read-only, for AI agents)
+## Agent API (for AI agents)
 
-Give an AI agent (for example a Claude Managed Agent) read access to one site's data without a login.
+Give an AI agent (for example a Claude Managed Agent or Grok Bot) access to one site's data without a login. Tokens read only, unless created with **Can write reports**, which also lets the agent save reports and mark fix-list items (see [Reports](#reports)).
 
 1. Open the site → **Settings → Agent Access** → name the token → **Create token**. Copy it; it is shown once.
 2. The agent sends it as `Authorization: Bearer tsa_…`. In a Managed Agent, store it as a vault credential so it is added at egress.
@@ -344,18 +344,35 @@ Give an AI agent (for example a Claude Managed Agent) read access to one site's 
 | `GET /api/agent/summary?days=7&limit=10` | Visitors, sessions, pageviews, bounce rate and duration vs the previous period; daily series; top and entry pages; channels, AI-assistant traffic, sources, referrers, campaigns; countries, devices; events; conversions; compact Search Console, Bing and GA4 summaries |
 | `GET /api/agent/ga4?days=28&limit=25` | GA4 totals vs the previous period, channels, source/medium, AI-assistant sessions, top and landing pages, daily series |
 | `GET /api/agent/search?days=28&limit=25` | Search Console totals, top queries and pages, opportunities (positions 4–20), winners, losers, countries, devices; Bing totals, queries, pages, crawl history |
+| `GET /api/agent/reports?limit=50&source=` | Reports for the product, newest first: date, source, title, cost, findings, new and gone since the previous report from the same source |
+| `GET /api/agent/reports/<id>` | One report: its Markdown, its findings with their current status, and week-over-week |
+| `GET /api/agent/findings?status=open&severity=&source=` | The fix list across every report, most severe first |
+| `GET /api/agent/findings/<id>` | One finding and the reports that listed it |
+| `POST /api/agent/reports` *(write)* | Save a report: `{ title, markdown, date?, source?, findings?, cost_usd?, external_ref?, full? }` |
+| `PATCH /api/agent/reports/<id>` *(write)* | Update a report the bot wrote (imported reports are read-only) |
+| `PATCH /api/agent/findings/<id>` *(write)* | `{ status: "open" \| "fixed" \| "ignored", note? }` |
 
 `days` is 1–90, or give an exact window with `from=YYYY-MM-DD&to=YYYY-MM-DD` (the previous period is the same length right before it). `limit` is 1–50. `exclude_internal=1` drops internal/QA traffic the same way the dashboard does.
 
 Filter the tracker data with any of `channel_group` (for example `AI assistants`), `ai_assistant` (`ChatGPT`), `channel` (a source), `country` (ISO code), `city`, `device`, `browser`, `os` and `page` (landing page). Filters are bound as SQL parameters; unknown keys are ignored. `GET /api/agent` lists them, along with today's API usage per platform.
 
-Tokens are bound to one site (`?site=<id>` must match if given), work only with `GET`, and are never accepted by dashboard or write routes. Responses are `Cache-Control: no-store`.
+Tokens are bound to one site (`?site=<id>` must match if given) and are never accepted by dashboard routes. Read tokens work only with `GET`; the `POST`/`PATCH` routes above answer `403 insufficient_scope` unless the token has the write scope, and every other agent endpoint stays `GET`-only for every token. Responses are `Cache-Control: no-store`.
 
 ```bash
 curl -H "Authorization: Bearer $TS_AGENT_TOKEN" "https://analytics.example.com/api/agent/summary?days=7"
 ```
 
 The whole dashboard also sends `X-Robots-Tag: noindex, nofollow`, so it drops out of search indexes.
+
+## Reports
+
+Each product has a **Reports** tab: research and audit reports by date and source, the report rendered from Markdown, a **Fix list** of findings across every report (open / fixed / ignored, filter by severity, mark status inline), and week-over-week (new and gone since the previous report from the same source). Full details, the findings format and the Grok Bot workflow are in [docs/reports.md](docs/reports.md).
+
+- **SEO agent imports.** The daily `45 5 * * *` cron (after Growth) runs `/api/cron/reports-import`, which pulls finished runs of the Managed Agent deployments listed in `REPORT_AGENTS` ([`src/lib/report-import.js`](src/lib/report-import.js)) and stores `seo-report-<date>.md` (plus `findings.json`, or the "All findings" tables when there is none). Needs a Claude API key from the agent's Console workspace: `npx wrangler secret put ANTHROPIC_REPORTS_API_KEY`. **Import now** on the tab does the same for one product.
+- **Bots** post with a write token (`POST /api/agent/reports`).
+- **By hand**: **+ Add report** pastes Markdown (source `manual`).
+
+Reports are stored as text and rendered without any raw HTML (no `dangerouslySetInnerHTML`; links are http(s)/mailto only). Bodies are capped at 256 KB and 1,000 findings.
 
 ## Portfolio and products
 

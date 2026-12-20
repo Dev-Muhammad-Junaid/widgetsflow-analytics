@@ -32,6 +32,8 @@ const TABS = [
   { key: 'aso', label: 'ASO', href: '/aso', noDates: true, kinds: ['ios_app', 'extension'] },
   // SEO, AEO and GEO. Fixed 28-day windows, so no date picker.
   { key: 'growth', label: 'Growth', href: '/growth', noDates: true },
+  // Research and audit reports (SEO agent, Grok Bot, manual) and their fix list.
+  { key: 'reports', label: 'Reports', href: '/reports', noDates: true },
   { key: 'conversions', label: 'Conversions', href: '/conversions', custom: true, kinds: WEB },
   { key: 'affiliates', label: 'Affiliates', href: '/affiliates', custom: true, kinds: WEB },
   { key: 'gsc', label: 'Search Console', href: '/gsc', kinds: WEB },

@@ -15,7 +15,10 @@ export const CRON_ROUTES = {
 	"15 4 * * *": ["/api/cron/bing-sync"],
 	// Google Analytics 4 daily reports. GA4 finishes processing a day within ~24h.
 	// Then Growth: Google updates, site checks, index, links, listings, AI prompts.
-	"45 5 * * *": ["/api/cron/ga4-sync", "/api/cron/growth-sync"],
+	// Then Reports: finished Managed Agent runs (the SEO audit runs Mondays 09:00
+	// PKT = 04:00 UTC, so Monday's import at 05:45 UTC / 10:45 PKT picks it up;
+	// already-imported runs are skipped, so the daily run is cheap).
+	"45 5 * * *": ["/api/cron/ga4-sync", "/api/cron/growth-sync", "/api/cron/reports-import"],
 	// App Store and Google Play. Apple's daily sales report is ready by ~8am
 	// Pacific (16:00 UTC); Play Console files land a few days late anyway.
 	// Then ASO: App Store keyword ranks and listings.

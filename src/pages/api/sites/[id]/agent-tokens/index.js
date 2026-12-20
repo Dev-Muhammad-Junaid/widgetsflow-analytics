@@ -4,7 +4,8 @@ import { createAgentToken, listAgentTokens } from '@/lib/agent-tokens';
 
 /**
  * GET  /api/sites/:id/agent-tokens  → { tokens: [...] } (no secrets)
- * POST /api/sites/:id/agent-tokens  { name } → { token, record }; the plain token is shown once.
+ * POST /api/sites/:id/agent-tokens  { name, write? } → { token, record }; the plain token is shown once.
+ *      write: true also lets the token save reports and mark findings (POST/PATCH /api/agent/reports, /findings).
  */
 export default withAuth(async function handler(req, res) {
   const site = await verifySiteOwnership(req.query.id, req.user.userId);
@@ -15,7 +16,8 @@ export default withAuth(async function handler(req, res) {
   }
   if (req.method === 'POST') {
     const name = typeof req.body?.name === 'string' ? req.body.name : '';
-    const { token, record } = await createAgentToken({ siteId: site.id, userId: req.user.userId, name });
+    const write = req.body?.write === true;
+    const { token, record } = await createAgentToken({ siteId: site.id, userId: req.user.userId, name, write });
     res.setHeader('Cache-Control', 'no-store');
     return res.status(201).json({ token, record });
   }

@@ -7,12 +7,14 @@ function fmt(ts) {
 }
 
 /**
- * Site settings card: create, list and revoke read-only agent tokens.
+ * Site settings card: create, list and revoke agent tokens. Tokens read by
+ * default; "Can write reports" adds the write scope (save reports, mark findings).
  * The plain token is only in component state right after creation.
  */
 export default function AgentAccess({ siteId, number = '05' }) {
   const [tokens, setTokens] = useState([]);
   const [name, setName] = useState('');
+  const [write, setWrite] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(null);
@@ -35,12 +37,13 @@ export default function AgentAccess({ siteId, number = '05' }) {
       const res = await fetch(`/api/sites/${siteId}/agent-tokens`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name || 'Agent' }),
+        body: JSON.stringify({ name: name || 'Agent', write }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not create token');
       setCreated(data);
       setName('');
+      setWrite(false);
       await load();
     } catch (err) {
       setError(err.message);
@@ -71,9 +74,10 @@ export default function AgentAccess({ siteId, number = '05' }) {
       title="Agent access"
       description={
         <p>
-          Read-only tokens for AI agents, such as a Claude Managed Agent. A token reads this product&apos;s data (traffic,
-          search, bookings or store numbers, whichever apply) from <code>/api/agent/*</code>. It cannot change anything or
-          see other products.
+          Tokens for AI agents, such as a Claude Managed Agent or Grok Bot. A token reads this product&apos;s data (traffic,
+          search, bookings or store numbers, whichever apply) from <code>/api/agent/*</code> and never sees other products.
+          Tokens are read-only unless you tick <b>Can write reports</b>: then the agent can also save reports and mark
+          fix-list items (<code>/api/agent/reports</code>, <code>/api/agent/findings</code>), and nothing else.
         </p>
       }
     >
@@ -97,6 +101,10 @@ export default function AgentAccess({ siteId, number = '05' }) {
           <label htmlFor="ag-name">Token name</label>
           <input id="ag-name" type="text" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="widgetsflow-seo agent" />
         </div>
+        <label className="sp-check" style={{ alignSelf: 'center', display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} />
+          Can write reports
+        </label>
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? 'Creating…' : 'Create token'}
         </button>
@@ -109,6 +117,7 @@ export default function AgentAccess({ siteId, number = '05' }) {
             <tr className="sp-meta">
               <th>Name</th>
               <th>Token</th>
+              <th>Access</th>
               <th>Created</th>
               <th>Last used</th>
               <th />
@@ -119,6 +128,7 @@ export default function AgentAccess({ siteId, number = '05' }) {
               <tr key={t.id} style={{ opacity: t.revoked_at ? 0.5 : 1 }}>
                 <td>{t.name}</td>
                 <td><code>{t.token_prefix}…</code></td>
+                <td className="sp-meta">{String(t.scopes || 'read').includes('write') ? 'Read + write reports' : 'Read'}</td>
                 <td className="sp-meta">{fmt(t.created_at)}</td>
                 <td className="sp-meta">{fmt(t.last_used_at)}</td>
                 <td style={{ textAlign: 'right' }}>

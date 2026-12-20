@@ -69,7 +69,7 @@ describe('agent tokens', () => {
     expect(JSON.stringify(row)).not.toContain(token);
     expect(record.token_prefix).toBe(token.slice(0, 10));
 
-    expect(await tokens.verifyAgentToken(token)).toEqual({ tokenId: record.id, siteId });
+    expect(await tokens.verifyAgentToken(token)).toEqual({ tokenId: record.id, siteId, name: 'seo', scopes: ['read'] });
     expect(client.raw.prepare('SELECT last_used_at FROM agent_tokens').get().last_used_at).not.toBeNull();
 
     expect(await tokens.revokeAgentToken(siteId, record.id)).toBe(true);
