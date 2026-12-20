@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import TimeSeriesChart from '@/components/charts/TimeSeriesChart';
+import { APP_NAME } from '@/lib/brand';
 
 const PERIODS = [
   { label: '7d', value: '7d' },
@@ -155,7 +156,7 @@ export default function SharedAffiliateDashboard() {
         )}
 
         <div className="shared-footer">
-          Powered by Traffic Source
+          Powered by {APP_NAME}
         </div>
       </div>
     </div>

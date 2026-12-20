@@ -1,4 +1,4 @@
-# Cloudflare edition of Traffic Source (fork of github.com/mddanishyusuf/traffic-source)
+# Widgetsflow Analytics on Cloudflare (originally based on github.com/mddanishyusuf/traffic-source)
 # Copy to .dev.vars for local OpenNext preview (wrangler secrets)
 JWT_SECRET=generate_with_openssl_rand_hex_32
 JWT_EXPIRY=7d

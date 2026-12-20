@@ -2,16 +2,16 @@
 
 ## Upstream project
 
-This repository is a **fork and extension** of [Traffic Source](https://github.com/mddanishyusuf/traffic-source) by the SuperDevPro team.
+Widgetsflow Analytics is originally based on [traffic-source](https://github.com/mddanishyusuf/traffic-source) by Mohd Danish (SuperDevPro team), and has since been extended well beyond it.
 
 - **Original repo:** https://github.com/mddanishyusuf/traffic-source  
-- **Original license:** MIT (see [LICENSE](./LICENSE) if present in tree)
+- **Original license:** MIT. The original copyright notice is kept in [LICENSE](./LICENSE).
 
 Use the upstream repository if you want the stock VPS/Railway + SQLite deployment without Cloudflare-specific changes.
 
 ## Cloudflare edition
 
-This repository is a community fork. Deploy your own instance — see [DEPLOY.md](./DEPLOY.md). There is no bundled demo or hosted analytics service in this codebase.
+Deploy your own instance — see [DEPLOY.md](./DEPLOY.md). There is no bundled demo or hosted analytics service in this codebase.
 
 ### Additions in the Cloudflare edition
 
@@ -25,4 +25,4 @@ This repository is a community fork. Deploy your own instance — see [DEPLOY.md
 | Encryption key | `data/.appkey` on disk | **`APP_ENCRYPTION_KEY`** Wrangler secret on Cloudflare |
 | Deploy | PM2 / Railway | `npm run deploy` (Wrangler) — see [DEPLOY.md](./DEPLOY.md) |
 
-Core product features (analytics, Stripe sync, affiliates, GSC UI, tracking script) come from Traffic Source; Cloudflare support is added here without replacing the original VPS/SQLite deployment path.
+The tracking core, Stripe conversion sync, affiliates and the first GSC UI come from the original traffic-source; Cloudflare support is added here without replacing the original VPS/SQLite deployment path.

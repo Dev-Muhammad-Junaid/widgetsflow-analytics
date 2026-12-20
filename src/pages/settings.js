@@ -105,7 +105,7 @@ function SetupGuide() {
     {
       n: 1,
       title: 'Create a Google Cloud project',
-      body: <>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noreferrer">Google Cloud → New Project</a>. Give it any name (e.g. <em>Traffic Source</em>) and click <strong>Create</strong>. Wait a few seconds, then make sure the new project is selected in the top bar.</>,
+      body: <>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noreferrer">Google Cloud → New Project</a>. Give it any name (e.g. <em>Widgetsflow Analytics</em>) and click <strong>Create</strong>. Wait a few seconds, then make sure the new project is selected in the top bar.</>,
     },
     {
       n: 2,
@@ -120,7 +120,7 @@ function SetupGuide() {
           Open <a href="https://console.cloud.google.com/apis/credentials/consent" target="_blank" rel="noreferrer">OAuth consent screen</a>.
           <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
             <li>User type: <strong>External</strong> → Create</li>
-            <li>App name: anything (e.g. <em>Traffic Source</em>)</li>
+            <li>App name: anything (e.g. <em>Widgetsflow Analytics</em>)</li>
             <li>User support email + Developer contact: your email</li>
             <li>Save and continue → on the <strong>Scopes</strong> step, click <em>Add or remove scopes</em> and add <code>.../auth/webmasters.readonly</code></li>
             <li>On <strong>Test users</strong>, add the Google account(s) that own your Search Console properties</li>

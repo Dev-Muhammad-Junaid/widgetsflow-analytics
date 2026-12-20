@@ -8,7 +8,7 @@
  */
 import { fetchWithLimits } from './rate-limit';
 
-const UA = 'Mozilla/5.0 (compatible; TrafficSourceGrowth/1.0; +https://analytics.widgetsflow.com)';
+const UA = 'Mozilla/5.0 (compatible; WidgetsflowAnalyticsGrowth/1.0; +https://analytics.widgetsflow.com)';
 
 /**
  * Crawlers that decide whether you can appear (and be cited) in search and

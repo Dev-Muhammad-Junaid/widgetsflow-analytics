@@ -1,8 +1,8 @@
-# Deploy Traffic Source to Cloudflare
+# Deploy Widgetsflow Analytics to Cloudflare
 
-Deploy the **Cloudflare edition** of [Traffic Source](https://github.com/mddanishyusuf/traffic-source) — **Workers**, **D1**, and **OpenNext**, while keeping the upstream VPS/SQLite path available.
+Deploy Widgetsflow Analytics on **Workers**, **D1** and **OpenNext**. The VPS/SQLite path from the original [traffic-source](https://github.com/mddanishyusuf/traffic-source) still works.
 
-See [ATTRIBUTION.md](./ATTRIBUTION.md) for how this differs from upstream.
+The Worker, D1 database and R2 bucket keep their original `traffic-source*` names below, so existing deployments keep working. See [ATTRIBUTION.md](./ATTRIBUTION.md) for the project's origins.
 
 ## Prerequisites
 

@@ -1,5 +1,5 @@
 /**
- * Traffic Source tracker for browser extensions (Chrome and Safari, Manifest V3).
+ * Widgetsflow Analytics tracker for browser extensions (Chrome and Safari, Manifest V3).
  *
  * Extensions may not load code from the web, so copy this file into your
  * extension and import it:
