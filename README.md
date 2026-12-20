@@ -1,24 +1,20 @@
-# Traffic Source — Cloudflare Edition
+# Widgetsflow Analytics
 
-Community fork of [Traffic Source](https://github.com/mddanishyusuf/traffic-source) with **Cloudflare Workers**, **D1**, and **OpenNext**. Deploy your own private analytics instance — no vendor lock-in.
+Self-hosted web, app and search analytics with an agent API for Widgetsflow's sites and apps. It runs on **Cloudflare Workers**, **D1** and **OpenNext** (a VPS/SQLite path is still supported).
 
-Open-source, self-hosted web analytics with conversion tracking and affiliate management. Run on Cloudflare (serverless), a VPS, or Railway.
+Website traffic, conversions and affiliates, plus Google Analytics 4, Google Search Console, Bing Webmaster, AI answers, App Store / Google Play / Chrome Web Store listings, Cal.com bookings and reports, all in one dashboard, with a read-only agent API so AI agents can query it.
 
-**No monthly fees. No data sharing. No limits.**
-
-![Traffic Source Dashboard](demo-image.png)
+![Widgetsflow Analytics dashboard](demo-image.png)
 
 | Resource | Link |
 |----------|------|
-| Original project | [mddanishyusuf/traffic-source](https://github.com/mddanishyusuf/traffic-source) |
 | Cloudflare deploy guide | [DEPLOY.md](./DEPLOY.md) |
-| Changes vs upstream | [ATTRIBUTION.md](./ATTRIBUTION.md) |
-
-Original Traffic Source is built by the [SuperDevPro](https://superdevpro.com) team.
+| Origins and changes | [ATTRIBUTION.md](./ATTRIBUTION.md) |
+| Original project | [mddanishyusuf/traffic-source](https://github.com/mddanishyusuf/traffic-source) |
 
 ## About this project
 
-[Traffic Source](https://github.com/mddanishyusuf/traffic-source) targets Node.js with **SQLite** and background workers via `setInterval`. **This repo keeps that path** for VPS/Railway/local dev and **adds Cloudflare**:
+The original [traffic-source](https://github.com/mddanishyusuf/traffic-source) targets Node.js with **SQLite** and background workers via `setInterval`. **This repo keeps that path** for VPS/Railway/local dev and **adds Cloudflare**:
 
 - **Workers + D1** — no VPS; database is Cloudflare D1
 - **OpenNext** — Next.js 16 on the Workers runtime
@@ -60,8 +56,8 @@ You can still run the app exactly like upstream on SQLite; set `DATABASE_DRIVER`
 Serverless hosting on Cloudflare — no VPS. Full guide: **[DEPLOY.md](./DEPLOY.md)**.
 
 ```bash
-git clone https://github.com/YOUR_ORG/traffic-source.git
-cd traffic-source
+git clone https://github.com/Dev-Muhammad-Junaid/widgetsflow-analytics.git
+cd widgetsflow-analytics
 cp wrangler.jsonc.example wrangler.jsonc
 # Edit wrangler.jsonc (URL, domain, ALLOW_REGISTRATION)
 npm install
@@ -94,7 +90,7 @@ Uses SQLite; no D1/Workers configuration required. See [upstream repo](https://g
 
 ### Option 3: Self-host on a VPS (upstream-style)
 
-Same as the [original Traffic Source](https://github.com/mddanishyusuf/traffic-source#option-2-self-host-on-a-vps) VPS guide.
+Same as the [original traffic-source](https://github.com/mddanishyusuf/traffic-source#option-2-self-host-on-a-vps) VPS guide.
 
 #### Prerequisites
 
@@ -105,12 +101,10 @@ Same as the [original Traffic Source](https://github.com/mddanishyusuf/traffic-s
 #### 1. Clone and install
 
 ```bash
-git clone https://github.com/mddanishyusuf/traffic-source.git
-cd traffic-source
+git clone https://github.com/Dev-Muhammad-Junaid/widgetsflow-analytics.git
+cd widgetsflow-analytics
 npm install
 ```
-
-Or clone this Cloudflare edition and follow the Cloudflare section above.
 
 #### 2. Configure environment
 
@@ -265,15 +259,15 @@ const session = await stripe.checkout.sessions.create({
 });
 ```
 
-Traffic Source polls Stripe every 60 seconds and automatically matches payments to visitor sessions — no webhook setup required.
+Widgetsflow Analytics polls Stripe every 60 seconds and automatically matches payments to visitor sessions — no webhook setup required.
 
 On **Cloudflare**, polling is driven by the `/api/cron/stripe-sync` cron endpoint (not `setInterval`).
 
 ## Google Search Console
 
-Connect your Google Search Console once and link any site to its property with a single click. Traffic Source keeps the last 90 days of keyword data and surfaces what's actually actionable: winners, losers, opportunities, quick wins, and a keyword explorer that shows pages, countries, and devices for any single query — something GSC's own UI doesn't surface together.
+Connect your Google Search Console once and link any site to its property with a single click. Widgetsflow Analytics keeps the last 90 days of keyword data and surfaces what's actually actionable: winners, losers, opportunities, quick wins, and a keyword explorer that shows pages, countries, and devices for any single query — something GSC's own UI doesn't surface together.
 
-### One-time setup (per Traffic Source instance)
+### One-time setup (per Widgetsflow Analytics instance)
 
 You need a Google Cloud OAuth client. Anyone using this instance shares the same client — you only do this once.
 
@@ -285,8 +279,8 @@ You need a Google Cloud OAuth client. Anyone using this instance shares the same
    - Add yourself (and any other users) under **Test users**
 4. **Create OAuth credentials** — [Credentials](https://console.cloud.google.com/apis/credentials) → **Create credentials → OAuth client ID**
    - Application type: **Web application**
-   - Under **Authorized redirect URIs**, paste the URI shown in Traffic Source → **Settings → Integrations** (auto-detected from your deployed domain)
-5. **Save Client ID + Client Secret in Traffic Source** — Settings → Integrations → paste both → Save
+   - Under **Authorized redirect URIs**, paste the URI shown in Widgetsflow Analytics → **Settings → Integrations** (auto-detected from your deployed domain)
+5. **Save Client ID + Client Secret in Widgetsflow Analytics** — Settings → Integrations → paste both → Save
 6. **Click "Connect Google Search Console"** — authorize once, done
 
 **Encryption at rest:**
@@ -411,19 +405,19 @@ When a visitor arrives via a referral link and later converts, the affiliate is 
 |----------|----------|---------|-------------|
 | `JWT_SECRET` | Yes | — | Random hex string for signing auth tokens |
 | `JWT_EXPIRY` | No | `7d` | Auth token expiry duration |
-| `NEXT_PUBLIC_APP_URL` | Yes | — | Public URL of your Traffic Source instance |
+| `NEXT_PUBLIC_APP_URL` | Yes | — | Public URL of your Widgetsflow Analytics instance |
 | `DATABASE_PATH` | VPS | `./data/analytics.db` | Path to SQLite database file |
 | `DATABASE_DRIVER` | Cloudflare | — | Set to `d1` on Cloudflare Workers |
 | `ALLOW_REGISTRATION` | No | `false` | `true` = anyone can sign up (multi-tenant) |
 | `CRON_SECRET` | Cloudflare | — | Secret for protecting cron endpoints |
 | `APP_ENCRYPTION_KEY` | Cloudflare | — | Encrypts GSC/Stripe credentials in DB (Wrangler secret) |
-| `NEXT_PUBLIC_APP_NAME` | No | `Traffic Source` | Name in the nav and page titles (build time) |
+| `NEXT_PUBLIC_APP_NAME` | No | `Widgetsflow Analytics` | Name in the nav and page titles (build time) |
 
 ## Database
 
 ### SQLite (VPS / Railway / local) — upstream default
 
-Traffic Source uses SQLite with WAL mode. The database file lives at `DATABASE_PATH` and includes automatic migrations.
+Widgetsflow Analytics uses SQLite with WAL mode. The database file lives at `DATABASE_PATH` and includes automatic migrations.
 
 **Backup:**
 
@@ -499,4 +493,6 @@ Do **not** commit `wrangler.jsonc` or `.dev.vars` — they contain your domain, 
 
 ## License
 
-MIT — same as [upstream Traffic Source](https://github.com/mddanishyusuf/traffic-source). See upstream for original copyright holders.
+MIT. See [LICENSE](./LICENSE). Copyright (c) 2026 Muhammad Junaid (Widgetsflow); portions copyright (c) Mohd Danish, from the original traffic-source project, also MIT.
+
+Originally based on [traffic-source](https://github.com/mddanishyusuf/traffic-source) by Mohd Danish (MIT).

@@ -5,6 +5,10 @@ export default function Document() {
     <Html lang="en">
       <Head>
         <meta name="theme-color" content="#f7f5e4" />
+        <meta name="application-name" content="Widgetsflow Analytics" />
+        <meta name="description" content="Self-hosted web, app and search analytics with an agent API for Widgetsflow's sites and apps." />
+        <meta property="og:site_name" content="Widgetsflow Analytics" />
+        <meta property="og:title" content="Widgetsflow Analytics" />
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

@@ -1,9 +1,17 @@
 {
-  "name": "traffic-source",
+  "name": "widgetsflow-analytics",
   "version": "0.1.0",
-  "description": "Cloudflare Workers + D1 fork of Traffic Source — self-hosted web analytics with conversion tracking and affiliates.",
+  "description": "Widgetsflow Analytics: self-hosted web, app and search analytics with an agent API for Widgetsflow's sites and apps.",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dev-Muhammad-Junaid/widgetsflow-analytics.git"
+  },
+  "homepage": "https://github.com/Dev-Muhammad-Junaid/widgetsflow-analytics#readme",
+  "bugs": {
+    "url": "https://github.com/Dev-Muhammad-Junaid/widgetsflow-analytics/issues"
+  },
   "engines": {
     "node": ">=20"
   },

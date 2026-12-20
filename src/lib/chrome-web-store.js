@@ -55,7 +55,7 @@ export async function fetchChromeListing(extensionId) {
   const res = await fetchWithLimits(
     'chrome_web_store',
     PAGE(extensionId),
-    { headers: { 'Accept-Language': 'en-US,en;q=0.9', 'User-Agent': 'Mozilla/5.0 (compatible; TrafficSource/1.0)' } },
+    { headers: { 'Accept-Language': 'en-US,en;q=0.9', 'User-Agent': 'Mozilla/5.0 (compatible; WidgetsflowAnalytics/1.0)' } },
     { retries: 1 }
   );
   if (res.status === 404) throw new Error(`Chrome Web Store has no listing for ${extensionId}.`);

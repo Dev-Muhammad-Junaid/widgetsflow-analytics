@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Smoke test a running Traffic Source instance (wrangler dev or production).
+ * Smoke test a running Widgetsflow Analytics instance (wrangler dev or production).
  *
  *   node scripts/smoke.mjs https://analytics.example.com
  *   AGENT_TOKEN=tsa_… node scripts/smoke.mjs https://analytics.example.com

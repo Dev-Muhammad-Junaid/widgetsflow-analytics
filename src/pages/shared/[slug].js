@@ -10,6 +10,7 @@ import TechIcon from '@/components/ui/TechIcon';
 import BrandMark from '@/components/ui/BrandMark';
 import ChannelIcon from '@/components/ui/ChannelIcon';
 import { useTheme } from '@/contexts/ThemeContext';
+import { APP_NAME, pageTitle } from '@/lib/brand';
 
 const periods = [
   { value: '24h', label: '1D', long: 'Last 24 hours' },
@@ -58,7 +59,7 @@ export default function PublicAnalytics() {
   if (error) {
     return (
       <>
-        <Head><title>Analytics - Traffic Source</title></Head>
+        <Head><title>{pageTitle('Analytics')}</title></Head>
         <div className="app-layout">
           <div className="app-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
             <div style={{ textAlign: 'center' }}>
@@ -74,7 +75,7 @@ export default function PublicAnalytics() {
   if (loading || !data) {
     return (
       <>
-        <Head><title>Analytics - Traffic Source</title></Head>
+        <Head><title>{pageTitle('Analytics')}</title></Head>
         <div className="app-layout">
           <div className="app-content">
             <div className="loading-inline"><div className="loading-spinner" /></div>
@@ -217,8 +218,8 @@ export default function PublicAnalytics() {
             <span>Read-only. Revenue and conversions are not shown.</span>
             <span className="sp-muted">
               Powered by{' '}
-              <a href="https://github.com/mddanishyusuf/traffic-source" target="_blank" rel="noopener noreferrer">
-                Traffic Source
+              <a href="https://github.com/Dev-Muhammad-Junaid/widgetsflow-analytics" target="_blank" rel="noopener noreferrer">
+                {APP_NAME}
               </a>
             </span>
           </div>
