@@ -1044,6 +1044,21 @@ const migrations = [
       CREATE INDEX IF NOT EXISTS idx_aso_ranks_date ON aso_ranks(date);
     `);
   },
+  // Migration 29: failed sign-in attempts, for brute-force limits
+  // (mirrors d1/migrations/0020_login_attempts.sql).
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS login_attempts (
+        key TEXT PRIMARY KEY,
+        count INTEGER NOT NULL DEFAULT 0,
+        window_start INTEGER NOT NULL,
+        locked_until INTEGER,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_login_attempts_updated ON login_attempts(updated_at);
+    `);
+  },
 ];
 
 export function runMigrations(db) {

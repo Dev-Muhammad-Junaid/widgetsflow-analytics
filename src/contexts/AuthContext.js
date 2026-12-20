@@ -37,8 +37,16 @@ export function AuthProvider({ children }) {
       credentials: 'same-origin',
       body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(
+        data.error || (res.status === 429 ? 'Too many attempts. Try again later.' : 'Something went wrong. Try again.')
+      );
+      err.status = res.status;
+      const wait = Number(data.retryAfter ?? res.headers.get('Retry-After'));
+      if (Number.isFinite(wait) && wait > 0) err.retryAfter = wait;
+      throw err;
+    }
     setUser(data.user);
     router.push('/');
     return data;
@@ -51,8 +59,16 @@ export function AuthProvider({ children }) {
       credentials: 'same-origin',
       body: JSON.stringify({ email, password, name }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(
+        data.error || (res.status === 429 ? 'Too many attempts. Try again later.' : 'Something went wrong. Try again.')
+      );
+      err.status = res.status;
+      const wait = Number(data.retryAfter ?? res.headers.get('Retry-After'));
+      if (Number.isFinite(wait) && wait > 0) err.retryAfter = wait;
+      throw err;
+    }
     setUser(data.user);
     router.push('/');
     return data;
