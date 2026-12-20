@@ -12,6 +12,8 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [canRegister, setCanRegister] = useState(false);
+  // Set after a 429: the time sign-in opens again, so the button waits too.
+  const [lockedUntil, setLockedUntil] = useState(0);
 
   useEffect(() => {
     fetch('/api/auth/status')
@@ -19,6 +21,22 @@ export default function Login() {
       .then((data) => setCanRegister(!!data.allowRegistration))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!lockedUntil) return undefined;
+    const wait = lockedUntil - Date.now();
+    if (wait <= 0) {
+      setLockedUntil(0);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setLockedUntil(0);
+      setError('');
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [lockedUntil]);
+
+  const locked = lockedUntil > 0;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,6 +46,7 @@ export default function Login() {
       await login(email, password);
     } catch (err) {
       setError(err.message);
+      if (err.status === 429 && err.retryAfter) setLockedUntil(Date.now() + err.retryAfter * 1000);
     } finally {
       setLoading(false);
     }
@@ -44,7 +63,7 @@ export default function Login() {
           <h1>{APP_NAME}</h1>
           <p className="auth-subtitle">Sign in to your analytics dashboard</p>
           <form onSubmit={handleSubmit}>
-            {error && <div className="auth-error">{error}</div>}
+            {error && <div className="auth-error" role="alert">{error}</div>}
             <div className="form-group">
               <label htmlFor="email">Email</label>
               <input
@@ -67,8 +86,8 @@ export default function Login() {
                 required
               />
             </div>
-            <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
-              {loading ? 'Signing in...' : 'Sign in'}
+            <button type="submit" className="btn btn-primary btn-full" disabled={loading || locked}>
+              {loading ? 'Signing in...' : locked ? 'Locked for now' : 'Sign in'}
             </button>
           </form>
           {canRegister && (

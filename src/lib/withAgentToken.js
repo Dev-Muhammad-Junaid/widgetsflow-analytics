@@ -1,3 +1,5 @@
+import { LIMITS, limitKeys, checkLimit, recordFailure, sendTooMany } from './auth-limit';
+import { clientIp } from './request-network';
 import { bearerFromHeaders, verifyAgentToken } from './agent-tokens';
 
 const READ_METHODS = ['GET', 'HEAD'];
@@ -28,6 +30,11 @@ export function withAgentToken(handler, { methods = READ_METHODS } = {}) {
       return res.status(401).json({ error: 'Missing bearer token' });
     }
 
+    // Invalid tokens are limited per IP (60 per 15 minutes), so tokens can't be guessed.
+    const ipKeys = limitKeys([{ limit: LIMITS.agentIp, value: clientIp(req) }]);
+    const limit = await checkLimit(ipKeys);
+    if (limit.limited) return sendTooMany(res, limit.retryAfter);
+
     let agent;
     try {
       agent = await verifyAgentToken(token);
@@ -36,6 +43,7 @@ export function withAgentToken(handler, { methods = READ_METHODS } = {}) {
       return res.status(500).json({ error: 'Token check failed' });
     }
     if (!agent) {
+      await recordFailure(ipKeys);
       res.setHeader('WWW-Authenticate', 'Bearer error="invalid_token"');
       return res.status(401).json({ error: 'Invalid or revoked token' });
     }
