@@ -13,6 +13,7 @@ import { channelSql, aiAssistantSql } from './channels';
  * - session id `muutdr4n98011b6g3` (2026-10-05 browser smoke)
  * - session id LIKE `smoketest%` (curl/ops smoke prefix)
  * - referrers from 127.0.0.1 or localhost (local dev)
+ * - for site 3 only, cloud and scanner networks (BOT_ASNS): no person browses from there
  *
  * Pass exclude_internal=1 (or omit on site_id=3 where APIs default it on).
  * Pass exclude_internal=0 to include internal rows.
@@ -24,6 +25,30 @@ export function wantsExcludeInternal(query, siteId) {
   // BankSheet (site 3): default ON so E5/E3 metrics are not inflated by PK/smoke/localhost.
   return String(siteId) === '3';
 }
+
+/**
+ * Networks that run servers, not people: Amazon, Google Cloud, Microsoft
+ * Azure, Meta's crawlers, and hosting companies seen crawling BankSheet.
+ * Left out on purpose: Cloudflare, Fastly and Akamai (iCloud Private Relay and
+ * WARP users come from them), and VPN networks (people use those).
+ */
+export const BOT_ASNS = [
+  'AS16509', 'AS14618', // Amazon
+  'AS396982', // Google Cloud
+  'AS8075', // Microsoft
+  'AS32934', // Meta
+  'AS16276', // OVH
+  'AS24940', // Hetzner
+  'AS14061', // DigitalOcean
+  'AS63949', // Linode
+  'AS20473', // Vultr
+  'AS51167', // Contabo
+  'AS31898', // Oracle Cloud
+  'AS45102', // Alibaba Cloud
+  'AS132203', // Tencent Cloud
+  'AS36352', 'AS18779', 'AS64286', 'AS207990', 'AS203020', // other hosting companies
+  'AS140577', // Ahrefs
+];
 
 /**
  * SQL fragments that drop internal sessions. Alias is the sessions table alias
@@ -40,6 +65,8 @@ export function buildInternalExclusion(alias = '') {
     `COALESCE(${pfx}referrer, '') NOT LIKE '%localhost%'`,
     `COALESCE(${pfx}referrer_domain, '') NOT LIKE '%127.0.0.1%'`,
     `COALESCE(${pfx}referrer_domain, '') NOT LIKE '%localhost%'`,
+    // Scoped to BankSheet in SQL, so callers that cover several products leave the others alone.
+    `NOT (${pfx}site_id = 3 AND (COALESCE(${pfx}asn, '') IN (${BOT_ASNS.map((a) => `'${a}'`).join(', ')}) OR COALESCE(${pfx}isp, '') LIKE 'Palo Alto Networks%'))`,
   ];
   return { clauses, params: [] };
 }
@@ -155,6 +182,16 @@ export function hasNonDateSessionFilters(query, siteId = null) {
     query.device ||
     wantsExcludeInternal(query, siteId ?? query.siteId)
   );
+}
+
+/**
+ * Conditions for conversions joined to sessions `s` with a LEFT JOIN: drops
+ * payments made from an internal session, keeps ones with no matching session.
+ * A real sale we could not tie to a visit must never disappear from revenue.
+ */
+export function conversionInternalClause(query, siteId) {
+  if (!wantsExcludeInternal(query, siteId)) return '';
+  return ` AND (s.id IS NULL OR (${buildInternalExclusion('s').clauses.join(' AND ')}))`;
 }
 
 /** Fill missing YYYY-MM-DD points so a country/device filter still shows every day. */

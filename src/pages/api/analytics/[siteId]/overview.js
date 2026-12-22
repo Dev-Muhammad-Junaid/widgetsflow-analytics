@@ -6,6 +6,7 @@ import {
   buildPageViewFilters,
   hasSessionFilters,
   hasNonDateSessionFilters,
+  conversionInternalClause,
   fillDailySeries,
 } from '@/lib/session-filters';
 import { channelSql, aiAssistantSql } from '@/lib/channels';
@@ -310,6 +311,11 @@ export default withAuth(async function handler(req, res) {
 
   // --- Conversions (apply session filters via join) ---
   let convTotals, convBySource, convTimeSeries;
+  // With only the internal exclusion on, keep payments that match no session: they are still sales.
+  const onlyInternal = !hasSessionFilters({ ...req.query, exclude_internal: '0' }, siteId);
+  const convJoin = onlyInternal ? 'LEFT' : 'INNER';
+  const convWhere = onlyInternal ? conversionInternalClause(req.query, siteId) : sfAliasedWhere;
+  const convParams = onlyInternal ? [] : sfAliased.params;
 
   if (useSessionFilters) {
     convTotals = await db
@@ -319,24 +325,24 @@ export default withAuth(async function handler(req, res) {
           COALESCE(SUM(c.amount), 0) as total_revenue,
           COALESCE(AVG(c.amount), 0) as avg_value
          FROM conversions c
-         INNER JOIN sessions s ON s.site_id = c.site_id AND s.id = c.session_id
+         ${convJoin} JOIN sessions s ON s.site_id = c.site_id AND s.id = c.session_id
          WHERE c.site_id = ? AND c.status = 'completed'
-         AND datetime(c.created_at) BETWEEN ? AND ?${sfAliasedWhere}`
+         AND datetime(c.created_at) BETWEEN ? AND ?${convWhere}`
       )
-      .get(siteId, range.from, dateEnd, ...sfAliased.params);
+      .get(siteId, range.from, dateEnd, ...convParams);
 
     convBySource = await db
       .prepare(
-        `SELECT COALESCE(s.utm_source, s.referrer_domain, 'Direct') as name,
+        `SELECT COALESCE(s.utm_source, s.referrer_domain, c.utm_source, c.referrer_domain, 'Direct') as name,
           COUNT(*) as conversions,
           SUM(c.amount) as revenue
          FROM conversions c
-         INNER JOIN sessions s ON s.site_id = c.site_id AND s.id = c.session_id
+         ${convJoin} JOIN sessions s ON s.site_id = c.site_id AND s.id = c.session_id
          WHERE c.site_id = ? AND c.status = 'completed'
-         AND datetime(c.created_at) BETWEEN ? AND ?${sfAliasedWhere}
+         AND datetime(c.created_at) BETWEEN ? AND ?${convWhere}
          GROUP BY name ORDER BY revenue DESC LIMIT 10`
       )
-      .all(siteId, range.from, dateEnd, ...sfAliased.params);
+      .all(siteId, range.from, dateEnd, ...convParams);
 
     convTimeSeries = await db
       .prepare(
@@ -344,12 +350,12 @@ export default withAuth(async function handler(req, res) {
           COUNT(*) as conversions,
           SUM(c.amount) as revenue
          FROM conversions c
-         INNER JOIN sessions s ON s.site_id = c.site_id AND s.id = c.session_id
+         ${convJoin} JOIN sessions s ON s.site_id = c.site_id AND s.id = c.session_id
          WHERE c.site_id = ? AND c.status = 'completed'
-         AND datetime(c.created_at) BETWEEN ? AND ?${sfAliasedWhere}
+         AND datetime(c.created_at) BETWEEN ? AND ?${convWhere}
          GROUP BY date ORDER BY date ASC`
       )
-      .all(siteId, range.from, dateEnd, ...sfAliased.params);
+      .all(siteId, range.from, dateEnd, ...convParams);
   } else {
     convTotals = await db
       .prepare(

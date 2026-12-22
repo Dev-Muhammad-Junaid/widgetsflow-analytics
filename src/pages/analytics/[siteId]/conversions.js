@@ -5,6 +5,7 @@ import { pageTitle } from '@/lib/brand';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import ConversionJourneyTable from '@/components/ui/ConversionJourneyTable';
 import FlowView from '@/components/ui/FlowView';
+import ProductFunnel from '@/components/ui/ProductFunnel';
 import { useDateRange } from '@/contexts/DateRangeContext';
 
 export default function Conversions() {
@@ -69,6 +70,14 @@ export default function Conversions() {
               >
                 Funnel
               </button>
+              {data?.has_funnel && (
+                <button
+                  className={`panel-tab ${activeTab === 'steps' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('steps')}
+                >
+                  Steps to paid
+                </button>
+              )}
             </div>
 
             {activeTab === 'journey' && (
@@ -95,6 +104,8 @@ export default function Conversions() {
                   stripeConnected={data?.site?.stripe_connected}
                 />
               )
+            ) : activeTab === 'steps' ? (
+              <ProductFunnel siteId={siteId} />
             ) : (
               <FlowView siteId={siteId} />
             )}

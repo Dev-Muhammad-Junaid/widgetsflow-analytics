@@ -67,7 +67,7 @@ npx wrangler d1 migrations apply traffic-source-db --remote
 npx wrangler secret put JWT_SECRET
 npx wrangler secret put APP_ENCRYPTION_KEY
 npx wrangler secret put CRON_SECRET
-npm run deploy
+npm run deploy   # stops if a hostname in tracker-hosts.json is missing from wrangler.jsonc
 ```
 
 **Multi-tenant (open registration):** set in `wrangler.jsonc` `vars`:

@@ -4,8 +4,9 @@
  *  - Google updates: each recent ranking update, when to review it (after the
  *    14 days that follow it plus Search Console's lag), how each product moved,
  *    what to do about it, and the decision you recorded.
- *  - Needs attention: each product's bad news (from its Growth summary),
- *    connection errors and background jobs that stopped running.
+ *  - Needs attention: sources that went quiet (source-health.js), each
+ *    product's bad news (from its Growth summary), connection errors and
+ *    background jobs that stopped running.
  *  - Setup gaps: what each product is still missing (sources, competitors,
  *    buyer prompts, listings), so nothing stays half set up.
  *  - Routine: a short weekly and monthly checklist you tick off.
@@ -17,6 +18,7 @@ import { growthReport } from './growth-report';
 import { connectionsOverview } from './connections';
 import { getGrowthKeys, connectedEngines } from './ai-visibility';
 import { asoReport } from './aso';
+import { sourceHealth } from './source-health';
 
 export const FOLLOW_UP_DAYS = 17; // the 14-day "after" window plus about 3 days of Search Console lag
 export const SNAPSHOT_HOURS = 6;
@@ -152,7 +154,8 @@ export function buildAttention({ reports, connections, updateTitles = [], now = 
   const add = (site, section, text, href) =>
     out.push({ key: `attn:${site.id}:${section}:${textKey(text)}`, product_id: site.id, product: site.name, section, text, href });
 
-  for (const { site, report, error } of reports) {
+  for (const { site, report, error, health = [] } of reports) {
+    for (const h of health) add(site, h.section, h.text, h.href);
     const base = `/analytics/${site.id}/growth`;
     if (error) {
       add(site, 'growth', `Growth data could not be read: ${error}`, base);
@@ -317,6 +320,7 @@ export async function buildCheckup(db, userId, { now = new Date() } = {}) {
     const s = { ...site, kind: site.kind || 'website' };
     try {
       const entry = { site: s, report: await growthReport(db, s) };
+      entry.health = await sourceHealth(db, s, entry.report, now).catch(() => []);
       if (s.kind === 'ios_app' || s.kind === 'extension') entry.aso = await asoReport(db, s).catch(() => null);
       reports.push(entry);
     } catch (err) {

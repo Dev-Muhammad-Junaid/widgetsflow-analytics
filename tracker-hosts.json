@@ -1,0 +1,4 @@
+{
+  "about": "Hostnames that serve the tracker (/t.js and /api/collect) from one Worker. Deploying without one of them in wrangler.jsonc removes it from Cloudflare, DNS record included, and that product silently stops recording. scripts/check-routes.mjs checks this before every deploy.",
+  "groups": [["analytics.widgetsflow.com", "analytics.getbanksheet.com"]]
+}

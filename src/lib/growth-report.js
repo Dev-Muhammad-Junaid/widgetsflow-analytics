@@ -23,6 +23,7 @@ import { indexGroup, INDEX_GROUPS } from './growth-index';
 import { linkStats, SUGGESTED_LISTINGS } from './growth-links';
 import { summarizeAnswers, suggestPrompts, ENGINES, ENGINE_KEYS, connectedEngines, getGrowthKeys, hostOf, MAX_PROMPTS } from './ai-visibility';
 import { getGrowthSettings } from './growth-sync';
+import { isAccountHostPage, accountOnlyQueries, withoutAccountPages } from './search-hosts';
 
 function addDays(iso, n) {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -51,9 +52,27 @@ async function searchSection(db, site, settings) {
   const cur = { from: addDays(to, -27), to };
   const prev = { from: addDays(to, -55), to: addDays(to, -28) };
 
-  const totals = await db
-    .prepare('SELECT date, clicks, impressions, position FROM gsc_daily_totals WHERE site_id = ? ORDER BY date ASC')
+  // Sign-in pages on their own subdomain (see search-hosts.js) are left out of everything below.
+  const allPairs = await db
+    .prepare('SELECT query, page, clicks, impressions, position, end_date FROM gsc_query_pages WHERE site_id = ?')
     .all(site.id);
+  const pairs = allPairs.filter((r) => !isAccountHostPage(r.page));
+  const accountQueries = accountOnlyQueries(allPairs);
+  const accountRows = (
+    await db
+      .prepare(
+        `SELECT date, page, clicks, impressions, position FROM gsc_daily_pages
+         WHERE site_id = ? AND (page LIKE '%://clerk.%' OR page LIKE '%://accounts.%' OR page LIKE '%://auth.%' OR page LIKE '%://login.%' OR page LIKE '%://sso.%')`
+      )
+      .all(site.id)
+  ).filter((r) => isAccountHostPage(r.page));
+
+  const totals = withoutAccountPages(
+    await db
+      .prepare('SELECT date, clicks, impressions, position FROM gsc_daily_totals WHERE site_id = ? ORDER BY date ASC')
+      .all(site.id),
+    accountRows
+  );
   const sumWin = (w) => {
     const rows = totals.filter((r) => r.date >= w.from && r.date <= w.to);
     const clicks = rows.reduce((s, r) => s + r.clicks, 0);
@@ -62,14 +81,14 @@ async function searchSection(db, site, settings) {
     return { clicks, impressions, position: impressions ? Math.round((weighted / impressions) * 10) / 10 : null };
   };
 
-  const queryRows = (w) =>
-    db
+  const queryRows = async (w) =>
+    (await db
       .prepare(
         `SELECT query, SUM(clicks) AS clicks, SUM(impressions) AS impressions,
                 CASE WHEN SUM(impressions) > 0 THEN SUM(position * impressions) / SUM(impressions) ELSE 0 END AS position
          FROM gsc_daily WHERE site_id = ? AND date BETWEEN ? AND ? GROUP BY query`
       )
-      .all(site.id, w.from, w.to);
+      .all(site.id, w.from, w.to)).filter((r) => !accountQueries.has(r.query));
   const qCur = await queryRows(cur);
   const qPrev = await queryRows(prev);
   const brandCur = brandSplit(qCur, settings.brandTerms);
@@ -83,17 +102,13 @@ async function searchSection(db, site, settings) {
        FROM gsc_daily WHERE site_id = ? AND date >= ? GROUP BY week, query`
     )
     .all(site.id, addDays(to, -83));
-  const distribution = rankingDistribution(weekly);
+  const distribution = rankingDistribution(weekly.filter((r) => !accountQueries.has(r.query)));
 
-  const pagesIn = (w) =>
-    db
+  const pagesIn = async (w) =>
+    (await db
       .prepare('SELECT page, clicks, impressions, position FROM gsc_daily_pages WHERE site_id = ? AND date BETWEEN ? AND ?')
-      .all(site.id, w.from, w.to);
+      .all(site.id, w.from, w.to)).filter((r) => !isAccountHostPage(r.page));
   const changes = pageChanges(aggregate(await pagesIn(cur)), aggregate(await pagesIn(prev)));
-
-  const pairs = await db
-    .prepare('SELECT query, page, clicks, impressions, position, end_date FROM gsc_query_pages WHERE site_id = ?')
-    .all(site.id);
 
   const updates = await db
     .prepare(`SELECT * FROM search_updates WHERE kind != 'incident' AND begins_at >= ? ORDER BY begins_at DESC`)
@@ -110,6 +125,7 @@ async function searchSection(db, site, settings) {
   return {
     linked: true,
     property: link.gsc_property,
+    account_impressions_left_out: accountRows.filter((r) => r.date >= cur.from && r.date <= cur.to).reduce((n, r) => n + (r.impressions || 0), 0),
     window: { current: cur, previous: prev },
     totals: { current: sumWin(cur), previous: sumWin(prev) },
     brand: {
@@ -140,9 +156,9 @@ async function searchSection(db, site, settings) {
 // ───── index coverage ─────
 
 async function indexSection(db, site) {
-  const rows = await db
+  const rows = (await db
     .prepare('SELECT url, in_sitemap, verdict, coverage_state, robots_state, fetch_state, google_canonical, last_crawl_at, inspected_at, error FROM index_status WHERE site_id = ?')
-    .all(site.id);
+    .all(site.id)).filter((r) => !isAccountHostPage(r.url));
   if (!rows.length) return { total: 0 };
   const groups = {};
   const problems = [];
@@ -317,7 +333,8 @@ export function buildDigest({ search, index, checks, ai, links }) {
   if (links?.bing.new_domains.length) add('good', 'links', `${links.bing.new_domains.length} new referring domain${links.bing.new_domains.length === 1 ? '' : 's'} this month (Bing).`);
   const newRef = links?.referrers.filter((r) => r.is_new) || [];
   if (newRef.length) add('good', 'links', `New sites sending visitors: ${newRef.slice(0, 3).map((r) => r.domain).join(', ')}.`);
-  const brokenListings = (links?.listings || []).filter((l) => l.status === 'live' && l.check_status && l.check_status !== 'live');
+  // 'mention' (named, not linked) and 'blocked' or 'error' (we could not look) say nothing was lost.
+  const brokenListings = (links?.listings || []).filter((l) => l.status === 'live' && ['no_link', 'not_found'].includes(l.check_status));
   if (brokenListings.length) add('bad', 'links', `${brokenListings.length} listing${brokenListings.length === 1 ? '' : 's'} no longer link to you.`);
   const rank = { bad: 0, good: 1, info: 2 };
   return out.sort((a, b) => rank[a.tone] - rank[b.tone]);

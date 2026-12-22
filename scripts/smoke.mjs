@@ -13,6 +13,8 @@
  * come back through the agent API, channels and AI assistants included. Use
  * --write against wrangler dev, not production.
  */
+import { readFileSync } from 'node:fs';
+
 const base = (process.argv[2] || 'http://localhost:8787').replace(/\/$/, '');
 const write = process.argv.includes('--write');
 const token = process.env.AGENT_TOKEN || '';
@@ -49,6 +51,17 @@ await check('collect answers CORS preflight', async () => {
   const res = await fetch(base + '/api/collect', { method: 'OPTIONS', headers: { origin: 'https://example.com' } });
   expect(res.status === 200, `HTTP ${res.status}`);
 });
+// Every hostname that serves the tracker for one of our products. One missing hostname means that product records nothing.
+const { groups } = JSON.parse(readFileSync(new URL('../tracker-hosts.json', import.meta.url), 'utf8'));
+const host = new URL(base).hostname;
+for (const other of groups.filter((g) => g.includes(host)).flat().filter((h) => h !== host)) {
+  await check(`tracker answers on ${other}`, async () => {
+    const js = await fetch(`https://${other}/t.js`).catch((err) => { throw new Error(err.cause?.code || err.message); });
+    expect(js.status === 200, `t.js HTTP ${js.status}`);
+    const pre = await fetch(`https://${other}/api/collect`, { method: 'OPTIONS', headers: { origin: 'https://example.com' } });
+    expect(pre.status === 200, `collect HTTP ${pre.status}`);
+  });
+}
 await check('agent API refuses a missing token', async () => {
   const res = await get('/api/agent/summary');
   expect(res.status === 401, `HTTP ${res.status}`);
