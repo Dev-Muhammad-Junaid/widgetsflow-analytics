@@ -1,6 +1,7 @@
 import { getDb } from '@/lib/db';
 import { withAuth } from '@/lib/withAuth';
 import { parseDateRange, verifySiteOwnership } from '@/lib/analytics';
+import { wantsExcludeInternal, buildInternalExclusion } from '@/lib/session-filters';
 
 /**
  * User-flow / Sankey tree endpoint.
@@ -21,10 +22,15 @@ import { parseDateRange, verifySiteOwnership } from '@/lib/analytics';
 const FLOW_TTL_MS = 60_000; // 1 minute
 const flowCache = new Map(); // key -> { expires, journeys, entryOptions, totalVisitors }
 
-async function loadJourneys(db, siteId, range, dateEnd, convertersOnly) {
-  const cacheKey = `${siteId}|${range.from}|${range.to}|${convertersOnly ? 1 : 0}`;
+async function loadJourneys(db, siteId, range, dateEnd, convertersOnly, excludeInternal) {
+  const cacheKey = `${siteId}|${range.from}|${range.to}|${convertersOnly ? 1 : 0}|${excludeInternal ? 1 : 0}`;
   const cached = flowCache.get(cacheKey);
   if (cached && cached.expires > Date.now()) return cached;
+
+  // Same rule as the rest of the dashboard: leave out internal and server traffic.
+  const external = excludeInternal
+    ? ` AND pv.session_id IN (SELECT s.id FROM sessions s WHERE s.site_id = pv.site_id AND ${buildInternalExclusion('s').clauses.join(' AND ')})`
+    : '';
 
   let rows;
   if (convertersOnly) {
@@ -38,18 +44,18 @@ async function loadJourneys(db, siteId, range, dateEnd, convertersOnly) {
            AND datetime(created_at) BETWEEN ? AND ?
          ) c ON c.visitor_id = pv.visitor_id
          WHERE pv.site_id = ?
-         AND datetime(pv.timestamp) BETWEEN ? AND ?
+         AND datetime(pv.timestamp) BETWEEN ? AND ?${external}
          ORDER BY pv.visitor_id, pv.timestamp ASC`
       )
       .all(siteId, range.from, dateEnd, siteId, range.from, dateEnd);
   } else {
     rows = await db
       .prepare(
-        `SELECT visitor_id, pathname, timestamp
-         FROM page_views
-         WHERE site_id = ?
-         AND datetime(timestamp) BETWEEN ? AND ?
-         ORDER BY visitor_id, timestamp ASC`
+        `SELECT pv.visitor_id, pv.pathname, pv.timestamp
+         FROM page_views pv
+         WHERE pv.site_id = ?
+         AND datetime(pv.timestamp) BETWEEN ? AND ?${external}
+         ORDER BY pv.visitor_id, pv.timestamp ASC`
       )
       .all(siteId, range.from, dateEnd);
   }
@@ -150,7 +156,8 @@ export default withAuth(async function handler(req, res) {
     siteId,
     range,
     dateEnd,
-    convertersOnly
+    convertersOnly,
+    wantsExcludeInternal(req.query, siteId)
   );
 
   if (totalVisitors === 0) {

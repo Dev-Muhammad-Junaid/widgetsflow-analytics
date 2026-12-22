@@ -291,14 +291,18 @@ export function updateImpact(totals, update, { windowDays = 14 } = {}) {
 
 /**
  * A short verdict a person can act on. Clicks count only when there were at
- * least two a day before (fewer is noise); impressions always count. When
+ * least two a day before, and impressions when either side had 50 a day: below
+ * that a few searches swing the percentage. No verdict without either. When
  * the two move in opposite directions by 20% or more, the update is "mixed".
  */
+const MIN_IMPRESSIONS_PER_DAY = 50;
+
 export function impactVerdict(impact) {
   if (!impact || impact.status !== 'ok') return null;
   const signals = [];
   if (impact.clicks_pct != null && impact.before.clicks_per_day >= 2) signals.push(impact.clicks_pct);
-  if (impact.impressions_pct != null) signals.push(impact.impressions_pct);
+  const busiest = Math.max(impact.before.impressions_per_day ?? Infinity, impact.after?.impressions_per_day ?? 0);
+  if (impact.impressions_pct != null && busiest >= MIN_IMPRESSIONS_PER_DAY) signals.push(impact.impressions_pct);
   if (!signals.length) return null;
   const down = Math.min(...signals) <= -20;
   const up = Math.max(...signals) >= 20;

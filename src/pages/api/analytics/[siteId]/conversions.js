@@ -1,6 +1,8 @@
 import { getDb } from '@/lib/db';
 import { withAuth } from '@/lib/withAuth';
 import { parseDateRange, verifySiteOwnership } from '@/lib/analytics';
+import { conversionInternalClause } from '@/lib/session-filters';
+import { hasProductFunnel } from '@/lib/product-funnel';
 
 export default withAuth(async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -34,13 +36,17 @@ export default withAuth(async function handler(req, res) {
     searchParams.push(pattern, pattern, pattern, pattern);
   }
 
+  // Payments made from an internal session are test runs; same rule as the overview.
+  const internal = conversionInternalClause(req.query, siteId);
+
   // Total count for pagination
   const totalRow = await db
     .prepare(
       `SELECT COUNT(*) as total
        FROM conversions c
+       LEFT JOIN sessions s ON c.session_id = s.id
        WHERE c.site_id = ? AND c.status = 'completed'
-       AND datetime(c.created_at) BETWEEN ? AND ?
+       AND datetime(c.created_at) BETWEEN ? AND ?${internal}
        ${searchClause}`
     )
     .get(...baseParams, ...searchParams);
@@ -73,7 +79,7 @@ export default withAuth(async function handler(req, res) {
        FROM conversions c
        LEFT JOIN sessions s ON c.session_id = s.id
        WHERE c.site_id = ? AND c.status = 'completed'
-       AND datetime(c.created_at) BETWEEN ? AND ?
+       AND datetime(c.created_at) BETWEEN ? AND ?${internal}
        ${searchClause}
        ORDER BY c.created_at DESC
        LIMIT ? OFFSET ?`
@@ -132,6 +138,7 @@ export default withAuth(async function handler(req, res) {
 
   res.status(200).json({
     site: { id: site.id, name: site.name, domain: site.domain, stripe_connected: site.stripe_connected },
+    has_funnel: await hasProductFunnel(db, site.id),
     conversions: enriched,
     pagination: {
       page: pageNum,
