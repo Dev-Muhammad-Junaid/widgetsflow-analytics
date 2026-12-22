@@ -291,11 +291,11 @@ export function updateImpact(totals, update, { windowDays = 14 } = {}) {
 
 /**
  * A short verdict a person can act on. Clicks count only when there were at
- * least two a day before, and impressions when either side had 50 a day: below
+ * least two a day before, and impressions when either side had 100 a day: below
  * that a few searches swing the percentage. No verdict without either. When
  * the two move in opposite directions by 20% or more, the update is "mixed".
  */
-const MIN_IMPRESSIONS_PER_DAY = 50;
+const MIN_IMPRESSIONS_PER_DAY = 100;
 
 export function impactVerdict(impact) {
   if (!impact || impact.status !== 'ok') return null;

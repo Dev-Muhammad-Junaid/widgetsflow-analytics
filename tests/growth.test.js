@@ -121,10 +121,10 @@ describe('search growth analysis', () => {
     expect(search.impactVerdict({ ...base, clicks_pct: -67, impressions_pct: 22 })).toBe('mixed');
     expect(search.impactVerdict({ ...base, clicks_pct: -6, impressions_pct: 39 })).toBe('gain');
     expect(search.impactVerdict({ ...base, clicks_pct: 5, impressions_pct: -10 })).toBe('steady');
-    // Under 50 impressions a day on both sides, neither number means anything.
+    // Under 100 impressions a day on both sides, neither number means anything.
     const small = { status: 'ok', clicks_pct: 100, impressions_pct: 60 };
-    expect(search.impactVerdict({ ...small, before: { clicks_per_day: 0.1, impressions_per_day: 20 }, after: { impressions_per_day: 32 } })).toBe(null);
-    expect(search.impactVerdict({ ...small, before: { clicks_per_day: 0.1, impressions_per_day: 40 }, after: { impressions_per_day: 64 } })).toBe('gain');
+    expect(search.impactVerdict({ ...small, before: { clicks_per_day: 0.1, impressions_per_day: 60 }, after: { impressions_per_day: 96 } })).toBe(null);
+    expect(search.impactVerdict({ ...small, before: { clicks_per_day: 0.1, impressions_per_day: 80 }, after: { impressions_per_day: 128 } })).toBe('gain');
     // Under two clicks a day, clicks are noise and only impressions decide.
     expect(search.impactVerdict({ status: 'ok', before: { clicks_per_day: 1 }, clicks_pct: -75, impressions_pct: 51 })).toBe('gain');
   });
