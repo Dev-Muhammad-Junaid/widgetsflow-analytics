@@ -21,7 +21,7 @@ export async function calReport(db, siteId, range, { limit = 50 } = {}) {
       `SELECT b.uid, b.event_type, b.title, b.status, b.start_time, b.end_time, b.attendee_domain,
               b.rescheduled_from, b.session_id, b.utm_source, b.utm_medium, b.utm_campaign,
               b.referrer_domain, b.created_at,
-              s.site_id AS via_site_id, src.name AS via_site_name, s.entry_page AS via_entry_page
+              s.utm_content, s.site_id AS via_site_id, src.name AS via_site_name, s.entry_page AS via_entry_page
        FROM cal_bookings b
        LEFT JOIN sessions s ON s.id = b.session_id
        LEFT JOIN sites src ON src.id = s.site_id
@@ -78,6 +78,8 @@ export async function calReport(db, siteId, range, { limit = 50 } = {}) {
       channel: b.session_id ? classifyChannel(b) : null,
       utmSource: b.utm_source,
       utmCampaign: b.utm_campaign,
+      // Which ad or link in the campaign, as tagged on the visit's landing URL.
+      utmContent: b.utm_content,
       // Which of the owner's products the booking came through, if not the short link.
       via: b.session_id && b.via_site_id != null && b.via_site_id !== siteId ? { site: b.via_site_name, entryPage: b.via_entry_page } : null,
       rescheduled: Boolean(b.rescheduled_from),
@@ -117,6 +119,7 @@ export async function agentBookings(db, site, { days = 28, limit = 10, now } = {
       channel: b.channel,
       utm_source: b.utmSource,
       utm_campaign: b.utmCampaign,
+      utm_content: b.utmContent,
       attendee_domain: b.attendeeDomain,
       booked_at: b.createdAt,
     })),

@@ -315,6 +315,33 @@ describe('booking short link and webhook', () => {
     expect(report.recent[0].via).toEqual({ site: 'Widgetsflow', entryPage: '/blog/x' });
   });
 
+  it('shows the campaign and ad behind a booking, and keeps them after a move', async () => {
+    const web = await client.prepare("INSERT INTO sites (user_id, domain, name) VALUES (?, 'widgetsflow.com', 'Widgetsflow')").run(authUser.userId);
+    await client
+      .prepare(
+        `INSERT INTO sessions (id, site_id, visitor_id, entry_page, utm_source, utm_medium, utm_campaign, utm_content)
+         VALUES ('ad-visit', ?, 'v', '/services/x/', 'chatgpt', 'cpc', 'ai-training-us', 'ad_123')`
+      )
+      .run(Number(web.lastInsertRowid));
+    const send = async (trigger, payload) => {
+      const body = webhook(trigger, payload);
+      const { req, res } = streamReq({ siteId, body, signature: sign(body, secret) });
+      await hookHandler(req, res);
+      return res.body;
+    };
+    await send('BOOKING_CREATED', { uid: 'ad1', metadata: { ts_session: 'ad-visit' } });
+    await send('BOOKING_RESCHEDULED', { uid: 'ad2', rescheduleUid: 'ad1' });
+    await send('BOOKING_CREATED', { uid: 'plain' });
+
+    const today = new Date().toISOString().slice(0, 10);
+    const { recent } = await calReport(client, siteId, { from: today, to: today });
+    const byUid = Object.fromEntries(recent.map((b) => [b.uid, b]));
+    const ad = { channel: 'Paid', utmCampaign: 'ai-training-us', utmContent: 'ad_123', via: { site: 'Widgetsflow', entryPage: '/services/x/' } };
+    expect(byUid.ad1).toMatchObject(ad);
+    expect(byUid.ad2).toMatchObject(ad);
+    expect(byUid.plain).toMatchObject({ channel: null, utmCampaign: null, utmContent: null, via: null });
+  });
+
   it('does not credit a booking to someone else’s session', async () => {
     const stranger = await seedUserAndSite(client, { domain: 'stranger.com' });
     await client

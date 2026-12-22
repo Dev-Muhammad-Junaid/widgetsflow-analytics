@@ -142,11 +142,15 @@ function Report({ data, siteId }) {
                       <td><span className={`sp-meta ${s.cls}`}>{s.label}</span></td>
                       <td>
                         {b.channel || <span className="sp-muted">Direct to Cal.com</span>}
-                        {b.via ? (
+                        {b.utmCampaign && (
+                          <div style={{ fontSize: 12, overflowWrap: 'anywhere' }}>Campaign: {b.utmCampaign}</div>
+                        )}
+                        {b.utmContent && (
+                          <div style={{ fontSize: 12, overflowWrap: 'anywhere' }}>{b.channel === 'Paid' ? 'Ad' : 'Link'}: {b.utmContent}</div>
+                        )}
+                        {b.via && (
                           <div className="sp-muted" style={{ fontSize: 12 }}>via {b.via.site}{b.via.entryPage ? ` · ${b.via.entryPage}` : ''}</div>
-                        ) : b.utmCampaign ? (
-                          <div className="sp-muted" style={{ fontSize: 12 }}>{b.utmCampaign}</div>
-                        ) : null}
+                        )}
                       </td>
                     </tr>
                   );
