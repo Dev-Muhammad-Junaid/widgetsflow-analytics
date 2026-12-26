@@ -7,6 +7,10 @@
   var ENDPOINT = script.src.replace('/t.js', '/api/collect');
   var SITE_ID = script.getAttribute('data-site');
   if (!SITE_ID) return;
+  // data-strip-query: for sites whose addresses can hold private details (a
+  // question, a quote number). The query string and hash are never sent, nor is
+  // the previous page on the same site. Campaign tags (utm_*) and ?ref= still are.
+  var STRIP = script.hasAttribute('data-strip-query');
 
   var VID_KEY = '_ts_vid';
   var SID_KEY = '_ts_sid';
@@ -46,6 +50,21 @@
     return sid;
   }
 
+  function pageUrl() {
+    return STRIP ? location.origin + location.pathname : location.href;
+  }
+
+  function referrer() {
+    var from = document.referrer || '';
+    if (!STRIP || !from) return from;
+    try {
+      var u = new URL(from);
+      return u.origin === location.origin ? '' : u.origin + u.pathname;
+    } catch (e) {
+      return '';
+    }
+  }
+
   function getUtm() {
     var p = new URLSearchParams(location.search);
     var u = {};
@@ -60,10 +79,10 @@
     data.site_id = SITE_ID;
     data.visitor_id = vid;
     data.session_id = getSession();
-    data.url = location.href;
+    data.url = pageUrl();
     data.pathname = location.pathname;
     data.hostname = location.hostname;
-    data.referrer = document.referrer || '';
+    data.referrer = referrer();
     data.screen_width = screen.width;
     data.screen_height = screen.height;
     Object.assign(data, getUtm());
@@ -116,23 +135,23 @@
   send({ type: 'pageview' });
 
   // SPA support — only fire when URL actually changes
-  var lastUrl = location.href;
+  var lastUrl = pageUrl();
   var pushState = history.pushState;
   var replaceState = history.replaceState;
   history.pushState = function () {
     pushState.apply(this, arguments);
     setTimeout(function () {
-      if (location.href !== lastUrl) { lastUrl = location.href; send({ type: 'pageview' }); }
+      if (pageUrl() !== lastUrl) { lastUrl = pageUrl(); send({ type: 'pageview' }); }
     }, 0);
   };
   history.replaceState = function () {
     replaceState.apply(this, arguments);
     setTimeout(function () {
-      if (location.href !== lastUrl) { lastUrl = location.href; send({ type: 'pageview' }); }
+      if (pageUrl() !== lastUrl) { lastUrl = pageUrl(); send({ type: 'pageview' }); }
     }, 0);
   };
   window.addEventListener('popstate', function () {
-    if (location.href !== lastUrl) { lastUrl = location.href; send({ type: 'pageview' }); }
+    if (pageUrl() !== lastUrl) { lastUrl = pageUrl(); send({ type: 'pageview' }); }
   });
 
   // Expose for Stripe integration and custom event tracking
