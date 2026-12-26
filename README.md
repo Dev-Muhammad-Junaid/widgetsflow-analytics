@@ -211,6 +211,15 @@ That's it. The script automatically tracks:
 - Screen dimensions
 - Affiliate referrals (`?ref=affiliate-slug`)
 
+If your page addresses can hold private details (a search, a quote number, a
+sign-in token), add `data-strip-query` to the tag. The query string and hash are
+then never sent, and neither is the previous page on the same site. UTM tags and
+`?ref=` are still recorded:
+
+```html
+<script defer src="https://your-domain.com/t.js" data-site="YOUR_SITE_ID" data-strip-query></script>
+```
+
 ## Custom Events
 
 Record any named interaction — button clicks, plan selections, signups —
