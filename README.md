@@ -220,6 +220,10 @@ then never sent, and neither is the previous page on the same site. UTM tags and
 <script defer src="https://your-domain.com/t.js" data-site="YOUR_SITE_ID" data-strip-query></script>
 ```
 
+Visits to a local or Cloudflare preview copy of a site (`localhost`, `*.pages.dev`,
+`*.workers.dev`) are not recorded, unless that address is the one the product is
+saved under.
+
 ## Custom Events
 
 Record any named interaction — button clicks, plan selections, signups —
