@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/db';
 import { networkFromRequest, clientIp } from '@/lib/request-network';
+import { isTestCopy } from '@/lib/test-copies';
 const UAParser = require('ua-parser-js');
 
 export const config = {
@@ -31,9 +32,14 @@ export default async function handler(req, res) {
 
     const db = await getDb();
 
-    const site = await db.prepare('SELECT id FROM sites WHERE id = ?').get(data.site_id);
+    const site = await db.prepare('SELECT id, domain FROM sites WHERE id = ?').get(data.site_id);
     if (!site) {
       return res.status(404).end();
+    }
+
+    // Answered as usual, so a test run sees nothing odd, but not recorded.
+    if (isTestCopy(data.hostname, site.domain)) {
+      return res.status(200).end();
     }
 
     const ua = new UAParser(req.headers['user-agent']);

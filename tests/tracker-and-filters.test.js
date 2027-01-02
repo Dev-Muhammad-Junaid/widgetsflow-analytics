@@ -85,6 +85,28 @@ describe('tracker: /api/collect', () => {
     expect(ev).toEqual([{ name: 'book_call_click', props: '{"plan":"pro"}' }, { name: 'x', props: null }]);
   });
 
+  it('visits and events on a local or preview copy are answered but not recorded', async () => {
+    const copies = ['localhost', '127.0.0.1', '[::1]', 'mac.local', 'grandtheftauto67.pages.dev', 'branch.pixelhand.pages.dev', 'x.someone.workers.dev'];
+    for (const [i, hostname] of copies.entries()) {
+      expect(await hit(pv(`t${i}`, '/', { hostname })), hostname).toBe(200);
+      expect(await hit({ ...pv(`t${i}`, '/', { hostname }), type: 'event', event_name: 'signup' }), hostname).toBe(200);
+    }
+    for (const table of ['sessions', 'page_views', 'events', 'daily_stats']) {
+      expect(client.raw.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, table).toBe(0);
+    }
+  });
+
+  it('real addresses still count, and so does a product whose own address is a preview host', async () => {
+    await hit(pv('r1', '/', { hostname: 'www.example.com' }));
+    await hit(pv('r2', '/', { hostname: 'example-com.translate.goog' }));
+    await hit(pv('r3', '/'));
+    await hit(pv('r4', '/', { hostname: 'specs.someone.workers.dev' }));
+    expect(client.raw.prepare('SELECT COUNT(*) AS n FROM sessions').get().n).toBe(3);
+    client.raw.prepare('UPDATE sites SET domain = ? WHERE id = ?').run('specs.someone.workers.dev', siteId);
+    await hit(pv('r5', '/', { hostname: 'specs.someone.workers.dev' }));
+    expect(client.raw.prepare('SELECT COUNT(*) AS n FROM sessions').get().n).toBe(4);
+  });
+
   it('a returning visitor on the same day is one visitor, two sessions', async () => {
     await hit(pv('a', '/', { visitor_id: 'same' }));
     await hit(pv('b', '/', { visitor_id: 'same' }));
